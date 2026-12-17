@@ -1,0 +1,5 @@
+package com.beatkeys;
+import android.app.Activity; import android.os.Bundle; import android.content.Intent; import android.provider.Settings; import android.view.inputmethod.InputMethodManager; import android.widget.*;
+public class MainActivity extends Activity {
+ public void onCreate(Bundle b){super.onCreate(b); LinearLayout l=new LinearLayout(this);l.setOrientation(1);l.setPadding(32,64,32,32); TextView t=new TextView(this);t.setText("BeatKeys 0.1");t.setTextSize(32);l.addView(t);Button a=new Button(this);a.setText("Enable BeatKeys");a.setOnClickListener(v->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));l.addView(a);Button c=new Button(this);c.setText("Select keyboard");c.setOnClickListener(v->((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker());l.addView(c);EditText e=new EditText(this);e.setHint("Test keyboard");l.addView(e);setContentView(l);}
+}
