@@ -1,0 +1,1 @@
+<input-method xmlns:android="http://schemas.android.com/apk/res/android" android:settingsActivity="com.beatkeys.MainActivity"><subtype android:imeSubtypeLocale="ru_RU" android:imeSubtypeMode="keyboard"/><subtype android:imeSubtypeLocale="en_US" android:imeSubtypeMode="keyboard"/></input-method>
