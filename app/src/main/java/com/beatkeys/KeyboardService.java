@@ -17,11 +17,11 @@ public class KeyboardService extends InputMethodService {
  void videoPanel(){
  String uri=prefs().getString("videoUri","");
  LinearLayout buttons=row(36);
- key(buttons,"Открыть",1,()->openVideoActivity(null));
+ key(buttons,"Вставить ссылку",2,()->{android.content.ClipboardManager cb=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);if(cb==null||!cb.hasPrimaryClip()){Toast.makeText(this,"Скопируй ссылку на видео",Toast.LENGTH_SHORT).show();return;}android.content.ClipData clip=cb.getPrimaryClip();if(clip==null||clip.getItemCount()==0)return;String link=clip.getItemAt(0).coerceToText(this).toString().trim();android.net.Uri parsed=android.net.Uri.parse(link);if(!"https".equalsIgnoreCase(parsed.getScheme())||parsed.getHost()==null){Toast.makeText(this,"Нужна прямая HTTPS-ссылка на видео",Toast.LENGTH_SHORT).show();return;}prefs().edit().putString("videoUri",link).apply();render();});key(buttons,"Файл",1,()->openVideoActivity(null));
  key(buttons,"PiP",1,()->openVideoActivity(uri));
  if(uri.isEmpty())return;
  inlineVideo=new VideoView(this);root.addView(inlineVideo,new LinearLayout.LayoutParams(-1,dp(140)));
- inlineVideo.setVideoURI(android.net.Uri.parse(uri));
+ inlineVideo.setOnPreparedListener(m->{if(inlineVideo!=null)inlineVideo.start();});inlineVideo.setOnErrorListener((m,what,extra)->{Toast.makeText(this,"Не удалось открыть видео. Нужна прямая ссылка на видеофайл.",Toast.LENGTH_LONG).show();return true;});inlineVideo.setVideoURI(android.net.Uri.parse(uri));
  LinearLayout controls=row(34);
  key(controls,"play",1,()->{if(inlineVideo!=null){if(inlineVideo.isPlaying())inlineVideo.pause();else inlineVideo.start();}});
  key(controls,"−10",1,()->{if(inlineVideo!=null)inlineVideo.seekTo(Math.max(0,inlineVideo.getCurrentPosition()-10000));});
