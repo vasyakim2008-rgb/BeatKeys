@@ -21,15 +21,23 @@ public class KeyboardService extends InputMethodService {
  key(buttons,"PiP",1,()->openVideoActivity(uri));
  if(uri.isEmpty())return;
  android.net.Uri source=android.net.Uri.parse(uri);
- String host=source.getHost();
- if("rutube.ru".equalsIgnoreCase(host)||"www.rutube.ru".equalsIgnoreCase(host)){
-  java.util.regex.Matcher match=java.util.regex.Pattern.compile("/(?:video|play/embed)/([a-fA-F0-9]{32})(?:/|$)").matcher(source.getPath()==null?"":source.getPath());
-  if(!match.find()){Toast.makeText(this,"Скопируй обычную ссылку на ролик Rutube",Toast.LENGTH_LONG).show();return;}
+ String host=source.getHost()==null?"":source.getHost().toLowerCase(java.util.Locale.ROOT);
+ String path=source.getPath()==null?"":source.getPath(), embed=null;
+ if(host.equals("rutube.ru")||host.equals("www.rutube.ru")){String id=videoMatch(path,"/(?:video|play/embed)/([a-fA-F0-9]{32})(?:/|$)");if(id!=null)embed="https://rutube.ru/play/embed/"+id+"/";}
+ else if(host.equals("youtu.be")||host.equals("youtube.com")||host.endsWith(".youtube.com")){String id=host.equals("youtu.be")?videoMatch(path,"^/([A-Za-z0-9_-]{11})(?:/|$)"):source.getQueryParameter("v");if(id==null)id=videoMatch(path,"/(?:shorts|embed|live)/([A-Za-z0-9_-]{11})(?:/|$)");if(id!=null&&id.matches("[A-Za-z0-9_-]{11}"))embed="https://www.youtube.com/embed/"+id;}
+ else if(host.equals("vimeo.com")||host.endsWith(".vimeo.com")){String id=videoMatch(path,"/(?:video/)?([0-9]+)(?:/|$)");if(id!=null)embed="https://player.vimeo.com/video/"+id;}
+ else if(host.equals("dai.ly")||host.equals("dailymotion.com")||host.endsWith(".dailymotion.com")){String id=videoMatch(path,"/(?:video/)?([A-Za-z0-9]+)(?:/|_|$)");if(id!=null)embed="https://www.dailymotion.com/embed/video/"+id;}
+ else if(host.equals("tiktok.com")||host.endsWith(".tiktok.com")){String id=videoMatch(path,"/video/([0-9]+)(?:/|$)");if(id!=null)embed="https://www.tiktok.com/player/v1/"+id;}
+ else if(host.equals("vk.com")||host.equals("vkvideo.ru")||host.equals("www.vkvideo.ru")){java.util.regex.Matcher m=java.util.regex.Pattern.compile("/video(-?[0-9]+)_([0-9]+)").matcher(path);if(m.find())embed="https://vk.com/video_ext.php?oid="+m.group(1)+"&id="+m.group(2)+"&hd=2";}
+ else if(host.equals("bilibili.com")||host.endsWith(".bilibili.com")){String id=videoMatch(path,"/video/(BV[A-Za-z0-9]+)(?:/|$)");if(id!=null)embed="https://player.bilibili.com/player.html?bvid="+id;}
+ if(embed!=null){
+  final String allowedHost=android.net.Uri.parse(embed).getHost();
   embeddedVideo=new android.webkit.WebView(this);embeddedVideo.setBackgroundColor(Color.BLACK);
   embeddedVideo.getSettings().setJavaScriptEnabled(true);embeddedVideo.getSettings().setDomStorageEnabled(true);embeddedVideo.getSettings().setMediaPlaybackRequiresUserGesture(false);
-  embeddedVideo.setWebViewClient(new android.webkit.WebViewClient(){@Override public boolean shouldOverrideUrlLoading(android.webkit.WebView v,android.webkit.WebResourceRequest request){android.net.Uri u=request.getUrl();return !"https".equalsIgnoreCase(u.getScheme())||!("rutube.ru".equalsIgnoreCase(u.getHost())||"www.rutube.ru".equalsIgnoreCase(u.getHost()));}});
+  embeddedVideo.getSettings().setAllowFileAccess(false);embeddedVideo.getSettings().setAllowContentAccess(false);
+  embeddedVideo.setWebViewClient(new android.webkit.WebViewClient(){@Override public boolean shouldOverrideUrlLoading(android.webkit.WebView v,android.webkit.WebResourceRequest request){android.net.Uri u=request.getUrl();return request.isForMainFrame()&&(!"https".equalsIgnoreCase(u.getScheme())||!allowedHost.equalsIgnoreCase(u.getHost()));}});
   root.addView(embeddedVideo,new LinearLayout.LayoutParams(-1,dp(180)));
-  embeddedVideo.loadUrl("https://rutube.ru/play/embed/"+match.group(1)+"/");return;
+  embeddedVideo.loadUrl(embed);return;
  }
  inlineVideo=new VideoView(this);root.addView(inlineVideo,new LinearLayout.LayoutParams(-1,dp(140)));
  inlineVideo.setOnPreparedListener(m->{if(inlineVideo!=null){inlineVideo.seekTo(prefs().getInt("videoPosition",0));inlineVideo.start();}});inlineVideo.setOnErrorListener((m,what,extra)->{Toast.makeText(this,"Не удалось открыть видео. Нужна прямая ссылка на видеофайл.",Toast.LENGTH_LONG).show();return true;});inlineVideo.setVideoURI(android.net.Uri.parse(uri));
@@ -38,6 +46,7 @@ public class KeyboardService extends InputMethodService {
  key(controls,"−10",1,()->{if(inlineVideo!=null)inlineVideo.seekTo(Math.max(0,inlineVideo.getCurrentPosition()-10000));});
  key(controls,"+10",1,()->{if(inlineVideo!=null)inlineVideo.seekTo(Math.min(inlineVideo.getDuration(),inlineVideo.getCurrentPosition()+10000));});
  }
+ String videoMatch(String path,String pattern){java.util.regex.Matcher m=java.util.regex.Pattern.compile(pattern).matcher(path);return m.find()?m.group(1):null;}
  void openVideoActivity(String uri){Intent i=new Intent(this,VideoActivity.class);i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);if(uri!=null&&!uri.isEmpty()){i.setData(android.net.Uri.parse(uri));i.putExtra("pip",true);if(inlineVideo!=null)i.putExtra("position",inlineVideo.getCurrentPosition());}startActivity(i);}
  void mediaPanel(){
   LinearLayout info=row(58);ImageView art=new ImageView(this);art.setScaleType(ImageView.ScaleType.CENTER_CROP);info.addView(art,new LinearLayout.LayoutParams(dp(54),dp(54)));
