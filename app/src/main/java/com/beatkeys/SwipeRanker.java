@@ -9,21 +9,19 @@ final class SwipeRanker {
  static List<String> rank(List<PointF> points,Map<Character,PointF> keys,List<String> words,float unit){
   List<String> best=new ArrayList<>();List<Double> scores=new ArrayList<>();
   if(points.size()<2)return best;
-  short[] actual=corners(points,unit);
+  float[] actual=resample(points);
   for(String word:words){if(word.length()<2)continue;List<PointF> path=new ArrayList<>();boolean valid=true;
    for(char ch:word.toCharArray()){PointF p=keys.get(ch=='ё'?'е':ch);if(p==null){valid=false;break;}if(path.isEmpty()||path.get(path.size()-1)!=p)path.add(p);}
    if(!valid||path.size()<2)continue;
    PointF a=points.get(0),b=points.get(points.size()-1),c=path.get(0),d=path.get(path.size()-1);
    double ends=dist(a.x,a.y,c.x,c.y)+dist(b.x,b.y,d.x,d.y);
    if(ends>unit*4)continue;
-   short[] target=corners(path,unit);
-   double score=calculateDistanceBetweenUserPathAndWord(actual,target,Double.MAX_VALUE);
-   if(score==Double.MAX_VALUE)continue;
-   score=score/actual.length+ends/unit*2;
+   float[] target=resample(path);double score=0;for(int j=0;j<actual.length;j+=2)score+=dist(actual[j],actual[j+1],target[j],target[j+1])/unit;score=score/32+ends/unit*.65;
    int i=0;while(i<scores.size()&&scores.get(i)<=score)i++;
    if(i<3){scores.add(i,score);best.add(i,word);if(best.size()>3){best.remove(3);scores.remove(3);}}
   }return best;
  }
+ static float[] resample(List<PointF> p){float[] out=new float[64];double[] lengths=new double[p.size()];for(int i=1;i<p.size();i++)lengths[i]=lengths[i-1]+dist(p.get(i-1).x,p.get(i-1).y,p.get(i).x,p.get(i).y);int j=1;for(int i=0;i<32;i++){double t=lengths[p.size()-1]*i/31;while(j<p.size()-1&&lengths[j]<t)j++;double d=lengths[j]-lengths[j-1];double a=d==0?0:(t-lengths[j-1])/d;PointF x=p.get(j-1),y=p.get(j);out[i*2]=(float)(x.x+(y.x-x.x)*a);out[i*2+1]=(float)(x.y+(y.y-x.y)*a);}return out;}
  static short[] corners(List<PointF> p,float unit){List<PointF> q=new ArrayList<>();q.add(p.get(0));for(int i=1;i<p.size()-1;i++){PointF a=q.get(q.size()-1),b=p.get(i),c=p.get(i+1);if(dist(a.x,a.y,b.x,b.y)<unit*.12)continue;if(calculateCosineOfAngleBetweenVectors(b.x-a.x,b.y-a.y,c.x-b.x,c.y-b.y)<.96)q.add(b);}q.add(p.get(p.size()-1));short[] out=new short[q.size()*2];for(int i=0;i<q.size();i++){out[2*i]=(short)(q.get(i).x/unit*100);out[2*i+1]=(short)(q.get(i).y/unit*100);}return out;}
   static double calculateDistanceBetweenUserPathAndWord(
       short[] actualUserPath, short[] generatedWordPath, double maxDistance) {
